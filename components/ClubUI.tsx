@@ -1,0 +1,12 @@
+import {entryHref} from '@/data/content';
+import Link from 'next/link';
+import Image from 'next/image';
+import type {News} from '@/data/news';
+import type {Player} from '@/data/players';
+import type {Match} from '@/data/matches';
+import {upcoming} from '@/data/site';
+export function SectionTitle({label,title,href,action}:{label:string;title:string;href?:string;action?:string}){return <div className="section-head"><div><div className="eyebrow">{label}</div><h2>{title}</h2></div>{href&&<Link className="text-link" href={href}>{action||'Смотреть все'} →</Link>}</div>}
+export function PageHead({label,title,description}:{label:string;title:string;description?:string}){return <div className="page-head"><div className="wrap"><div className="eyebrow">{label}</div><h1>{title}</h1>{description&&<p>{description}</p>}</div></div>}
+export function NewsTile({item}:{item:News}){return <a href={entryHref("news",item.slug)} className="news-tile"><div className="news-image"><Image src={item.cover} alt={item.title} fill sizes="(max-width: 650px) 95vw, 33vw" unoptimized/><span>{item.category}</span></div><div className="tile-body"><small>{item.date}</small><h3>{item.title}</h3><p>{item.excerpt}</p><span className="text-link">Читать →</span></div></a>}
+export function PlayerTile({player}:{player:Player}){return <Link className="player-tile" href={entryHref("squad",player.slug)}><div className="player-image"><Image src={player.photo} alt={player.name} fill sizes="(max-width: 650px) 48vw, 25vw" unoptimized/><b className="shirt-number">{player.number}</b>{player.captain&&<span className="captain">К</span>}</div><div className="tile-body"><small>{player.position}</small><h3>{player.name}</h3><span className="text-link">Профиль →</span></div></Link>}
+export function MatchTile({match}:{match:Match}){return <Link className="match-tile" href={entryHref("matches",match.slug)}><div className="match-meta"><span>{match.home?'Домашний матч':'Выездной матч'}</span><span>{match.archived?'В архиве':match.played?'Завершён':match.live?'● В эфире':upcoming(match.date,match.time)?'По календарю':'Результат не внесён'}</span></div><div className="scoreboard"><div><Image src="/images/logo.png" alt="Эмблема клуба" width={62} height={62} unoptimized/><b>Разрыватели</b></div><strong>{match.played?match.score:match.live?(match.liveScore||'—'):'—'}</strong><div><span className="opponent-mark">VS</span><b>{match.opponent}</b></div></div><div className="match-meta"><span>{match.date} · {match.time}</span><span>{match.stadium} →</span></div></Link>}

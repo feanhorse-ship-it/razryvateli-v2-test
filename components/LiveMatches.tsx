@@ -1,0 +1,6 @@
+'use client';
+import Link from 'next/link';
+import {useClub} from '@/components/ClubContent';
+import {sortMatches} from '@/data/site';
+import {PageHead,MatchTile} from '@/components/ClubUI';
+export default function LiveMatches(){const {content:{matches},ready}=useClub();const all=sortMatches(matches),live=all.filter(m=>m.live&&!m.played&&!m.archived),active=all.filter(m=>!m.archived&&!m.live),archive=all.filter(m=>m.archived);return <><PageHead label="Сезон 2026/27" title="Матч-центр" description="Календарь, составы, текстовые трансляции и результаты клуба."/><div className="wrap"><Link className="forecast-link" href="/fans/league/">Лига прогнозов →</Link></div>{live.length>0&&<section className="section wrap"><div className="eyebrow">ПРЯМО СЕЙЧАС</div><h2>Матчи в эфире</h2><div className="two-grid">{live.map(match=><MatchTile key={match.id} match={match}/>)}</div></section>}<section className="section wrap"><div className="two-grid">{active.map(match=><MatchTile key={match.id} match={match}/>)}</div>{ready&&!active.length&&!live.length&&<p>Нет матчей в основном календаре.</p>}</section>{archive.length>0&&<section className="section wrap"><h2>Архив матчей</h2><p>Результаты и индивидуальная статистика сохраняются.</p><div className="two-grid">{archive.map(match=><MatchTile key={match.id} match={match}/>)}</div></section>}</>}

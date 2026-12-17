@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import worker from '../worker/index.mjs';
+import {origin,env,db,schema,call,get,content,publish} from './league-fixture.mjs';
+
+const office='admin/league';
+async function req(endpoint,cookie='',data,status=200,extra={}){
+ const r=await worker.fetch(new Request(origin+'/api/'+endpoint,{method:data?'POST':'GET',
+  headers:{Origin:origin,Cookie:cookie,'Content-Type':'application/json',...extra},body:data?JSON.stringify(data):undefined}),env);
+ const result=await r.json();assert.equal(r.status,status,result.error||endpoint);
+ return {result,cookie:r.headers.get('Set-Cookie')?.split(';')[0]};
+}
+const access={Authorization:'Bearer '+env.ADMIN_TOKEN};
+const u={login:'chief',key:'1'.repeat(64),name:'Chairman'};
+const a={login:'admin',key:'2'.repeat(64),name:'Director',role:'admin'};
+const alice=(await call('register',{alias:'Номер_1',listed:true},'',201));
+const bob=(await call('register',{alias:'Номер_2',listed:false},'',201));
+const profile=async cookie=>(await get(cookie)).me;
+const claim={action:'president',id:1,version:1};
+await req(office,alice.cookie,claim,403,access);
+await req('staff/setup','',u,201,access);
+const chief=(await req('staff/login','',u)).cookie;
+await req('staff/users',chief,{...a,action:'create'});
+const admin=(await req('staff/login','',a)).cookie;
+const join=(staff,fan)=>staff+'; '+fan.cookie;
+const both=join(chief,alice);
+await req(office,chief,claim,409);
+await req(office,join(admin,alice),claim,403);
+await req(office,join(chief,bob),claim,409);
+await req(office,both,claim,403,{Origin:'https://example.net'});
+await call('request',{role:'president',version:1},alice.cookie,400);
+assert.equal((await req(office,admin)).result.seat,undefined);
+assert.equal((await req(office,both)).result.seat.current.id,1);
+await call('pick',{matchId:1,club:3,rival:1,version:0,revision:1},alice.cookie);
+Object.assign(content.matches[0],{played:true,score:'3:1'});publish();
+await req(office,both,claim);
+schema('-3.4');
+await req(office,join(chief,bob),{...claim,id:2},409);
+const badge=await profile(alice.cookie);
+assert.equal(badge.badge,'president');
+await req(office,join(admin,alice),{id:1,version:badge.version,action:'revoke'},409);
+await req(office,admin,{id:1,version:badge.version,action:'block',reason:'ошибка',days:7},409);
+await call('request',{version:badge.version,role:'staff'},alice.cookie,409);
+assert.equal((await get()).leaders[0].badge,'president');
+assert.equal((await get()).leaders[0].points,3);
+await call('visibility',{listed:false},alice.cookie);assert.equal((await get()).leaders.length,0);
+await call('rename',{alias:'нОмер_1',version:badge.version},alice.cookie);
+assert.equal((await profile(alice.cookie)).badge,null);
+await call('request',{role:'player',version:1},bob.cookie);
+await req(office,join(chief,bob),{...claim,id:2,version:2});
+const next=await profile(bob.cookie);
+assert.equal(next.badge,'president');assert.equal(next.pending,null);
+await req(office,chief,{action:'revoke',id:2,version:next.version});
+assert.equal((await profile(bob.cookie)).badge,null);
+await req(office,both,{...claim,version:(await profile(alice.cookie)).version});
+await call('delete',alice.json,alice.cookie);
+assert.equal(db.prepare('SELECT count(*) n FROM fan34_presidency').get().n,0);
+assert.ok(db.prepare("SELECT 1 FROM club_staff_log WHERE action LIKE '%карта президента%'").get());
+console.log('PASS 3.4 president card: two sessions, single seat, role checks, privacy, display, release and preservation of points.');

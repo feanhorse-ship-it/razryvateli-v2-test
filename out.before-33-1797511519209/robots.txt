@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://fc-razryvateli-v2.feanhorse.workers.dev/sitemap.xml

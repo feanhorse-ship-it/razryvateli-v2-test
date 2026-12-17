@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {initial,fixture,dilemma,step,table,restore,persist,strength,budget} from '../app/fans/president/game.ts';
+const fresh=initial(0);
+for(const cmd of ['play:0','buy:1','choose:0','coach:-1','coach:4','next','__proto__'])assert.equal(step(fresh,cmd),fresh);
+assert.equal(restore('oops'),null);
+assert.equal(restore('{"seed":2,"log":["buy:2"]}'),null);
+const game=step(fresh,'coach:1');
+assert.equal(step(game,'coach:2'),game);
+const hired=step(game,'buy:0');
+assert.ok(strength(hired).def>strength(game).def);
+assert.equal(step(hired,'buy:0'),hired);
+const spent=step(step(hired,'buy:1'),'buy:3');
+assert.equal(step(spent,'buy:6'),spent);
+const limit=[4,5,6,7].reduce((g,i)=>step(g,'buy:'+i),game);
+assert.equal(step(limit,'buy:3'),limit);
+let champs=0;
+for(let seed=0;seed<256;seed++){
+ let s=step(initial((seed*2791245)>>>0),'coach:'+(seed%3));
+ const matches=new Set(),agenda=new Set();
+ for(let w=0;w<7;w++){
+  const schedule=fixture(s);
+  assert.equal(new Set(schedule.flat()).size,8);
+  for(const [a,b] of schedule)matches.add([a,b].sort().join('-'));
+  const d=dilemma(s);
+  agenda.add(d.title);
+  if(seed%2===1)for(const id of [1,2,5,7])s=step(s,'buy:'+id);
+  const a=step(s,'choose:'+(seed%3));
+  s=a===s?step(s,'choose:1'):a;
+  assert.notEqual(s.choice,-1);
+  assert.equal(step(s,'choose:2'),s);
+  s=step(s,'play:'+(w%3));
+  assert.equal(s.rounds.length,w+1);
+  assert.equal(step(s,'play:1'),s);
+  assert.ok(s.report);
+  assert.ok(s.cash>=0&&s.fans>=0&&s.fans<=100&&s.mood>=0&&s.mood<=100);
+  assert.equal(s.cash,budget+s.ledger.reduce((n,r)=>n+r.amount,0));
+  const r=s.rounds[w];
+  assert.equal(r.events.length,r.results[0].ga+r.results[0].gb);
+  const standings=table(s);
+  assert.equal(standings.reduce((n,t)=>n+t.for-t.against,0),0);
+  assert.ok(standings.every(t=>t.won+t.drawn+t.lost===w+1&&t.points===3*t.won+t.drawn));
+  s=step(s,'next');
+ }
+ assert.equal(agenda.size,7);assert.equal(matches.size,28);
+ assert.equal(step(s,'choose:1'),s);
+ assert.deepEqual(restore(persist(s)),s);
+ if(table(s)[0].id===0)champs++;
+}
+assert.ok(champs>0&&champs<256);
+console.log('PASS simulator 3.4: 256 complete seasons, fixtures, management, budget, ranking, replay, score reports and invalid actions.');

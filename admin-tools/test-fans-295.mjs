@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';import {join} from 'node:path';import {spawnSync} from 'node:child_process';
+import worker from '../worker/index.mjs';import seed from '../worker/seed.mjs';
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');const apply=f=>sql.exec(readFileSync(new URL('../worker/'+f,import.meta.url),'utf8'));
+for(const f of ['schema.sql','schema-2.5.sql','schema-2.6.sql','schema-2.7.sql','schema-2.8.sql','schema-2.9.2.sql'])apply(f);
+const content=structuredClone(seed);content.news[0].title='Existing news';sql.prepare('INSERT INTO club_content VALUES (1,1,?)').run(JSON.stringify(content));const initial=sql.prepare('SELECT * FROM club_content').get();apply('schema-2.9.4.sql');apply('schema-2.9.4.sql');assert.deepEqual(sql.prepare('SELECT * FROM club_content').get(),initial);
+const db={prepare(s){const stmt=sql.prepare(s);let args=[];return {bind(...a){args=a.map(v=>v instanceof ArrayBuffer?new Uint8Array(v):v);return this;},async first(){return stmt.get(...args)||null;},async all(){return {results:stmt.all(...args)};},async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const results=[];for(const s of stmts)results.push(await s.run());sql.exec('COMMIT');return results;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+const origin='https://beta.example',token='x'.repeat(48),env={CLUB_DB:db,ADMIN_TOKEN:token,ASSETS:{fetch:async()=>new Response('asset')}};let ip=1;
+function call(path,body,session='',auth='',method=body?'POST':'GET',orig=origin,type='application/json'){return worker.fetch(new Request(origin+path,{method,headers:{'CF-Connecting-IP':`192.0.2.${ip}`,Origin:orig,...(body?{'Content-Type':type}:{}),...(session?{Cookie:session}:{}),...(auth?{Authorization:`Bearer ${auth}`}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})}),env);}
+const s='/api/staff/',a='/api/admin/content',sport='/api/admin/sports',med='/api/admin/media',vote='/api/sports/vote';const key='a'.repeat(64);assert.equal((await call(s+'setup',{login:'president',name:'President',key},'',token)).status,201);const pc=(await call(s+'login',{login:'president',key})).headers.get('Set-Cookie').split(';')[0];const pressKey='b'.repeat(64);assert.equal((await call(s+'users',{action:'create',login:'press',name:'Press',role:'press',key:pressKey},pc)).status,200);const press=(await call(s+'login',{login:'press',key:pressKey})).headers.get('Set-Cookie').split(';')[0];
+const fan={id:10001,slug:'fan-test',name:'Тестовый псевдоним',title:'Почётный эксперт',description:'Тестовая запись, не для публикации',date:'13 декабря 2026',consent:true};
+const save=(c,rev,session=pc)=>call(a,{revision:rev,content:c},session,'','PUT');
+async function get(){return (await (await call('/api/content')).json());}
+let initialState=await get();assert.equal(initialState.revision,1);assert.equal(initialState.content.fans,undefined);
+let draft=structuredClone(initialState.content);draft.players[0].nickname='Test nickname';draft.players[0].foot='Левая';draft.players[0].career='Test career';draft.fans=[fan];
+assert.equal((await save(draft,1,'')).status,401);assert.equal((await save(draft,1,press)).status,403);
+const noConsent=structuredClone(draft);noConsent.fans[0].consent=false;assert.equal((await save(noConsent,1)).status,400);
+const badFoot=structuredClone(draft);badFoot.players[0].foot='Unknown';assert.equal((await save(badFoot,1)).status,400);
+const badFans=structuredClone(draft);badFans.fans=null;assert.equal((await save(badFans,1)).status,400);
+assert.equal((await save(draft,1)).status,200);assert.equal((await save(draft,1)).status,409);
+let stored=await get();assert.deepEqual(stored.content.fans,[fan]);assert.equal(stored.content.players[0].career,'Test career');assert.equal(stored.content.news[0].title,'Existing news');
+let noFans=structuredClone(stored.content);noFans.fans=[];assert.equal((await save(noFans,2,press)).status,403);
+let oldEditor=structuredClone(content);oldEditor.news[0].title='Press update';assert.equal((await save(oldEditor,2,press)).status,200);stored=await get();assert.deepEqual(stored.content.fans,[fan]);assert.equal(stored.content.players[0].nickname,'Test nickname');
+const adminKey='c'.repeat(64);assert.equal((await call(s+'users',{action:'create',login:'admin',name:'Admin',role:'admin',key:adminKey},pc)).status,200);const admin=(await call(s+'login',{login:'admin',key:adminKey})).headers.get('Set-Cookie').split(';')[0];
+const coachKey='d'.repeat(64);assert.equal((await call(s+'users',{action:'create',login:'coach',name:'Coach',role:'coach',key:coachKey},pc)).status,200);const coach=(await call(s+'login',{login:'coach',key:coachKey})).headers.get('Set-Cookie').split(';')[0];
+const edited=structuredClone(stored.content);edited.fans[0].title='Updated title';assert.equal((await save(edited,3,coach)).status,403);assert.equal((await save(edited,3,admin)).status,200);
+assert.equal((await call('/api/admin/history/restore',{sourceRevision:1,expectedRevision:4,newsId:content.news[0].id},pc)).status,200);stored=await get();assert.equal(stored.content.news[0].title,'Existing news');assert.equal(stored.content.fans[0].title,'Updated title');assert.equal(stored.content.players[0].foot,'Левая');
+const cleared=structuredClone(stored.content);cleared.players[0].career='';cleared.fans=[];assert.equal((await save(cleared,5,admin)).status,200);stored=await get();assert.equal(stored.content.fans,undefined);assert.equal(stored.content.players[0].career,undefined);assert.equal(stored.content.players[0].nickname,'Test nickname');
+const sitemap=await (await call('/sitemap.xml')).text();assert.doesNotMatch(sitemap,/\/fans\/honours\//);
+assert.match(readFileSync(new URL('../components/LiveHome.tsx',import.meta.url),'utf8'),/\/partners\/ilya-lopatin\.webp/);assert.match(readFileSync(new URL('../components/LiveHome.tsx',import.meta.url),'utf8'),/\/partners\/rostics\.webp/);assert.ok(readFileSync(new URL('../public/partners/ilya-lopatin.webp',import.meta.url)).length>0);
+console.log('PASS 2.9.5: optional player data, consent, president/admin permissions, old editor compatibility, archive restore preservation, clearing, revision conflict, fan noindex sitemap, both sponsors.');

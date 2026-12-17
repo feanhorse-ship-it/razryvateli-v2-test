@@ -1,0 +1,40 @@
+<svg viewBox="0 0 430 332" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="gold">
+  <stop stop-color="#7b471a"/><stop offset=".08" stop-color="#f8b745"/><stop offset=".18" stop-color="#ffe187"/><stop offset=".29" stop-color="#fff5bf"/><stop offset=".36" stop-color="#f9cb60"/><stop offset=".56" stop-color="#d99425"/><stop offset=".73" stop-color="#ffce55"/><stop offset=".91" stop-color="#fff0a3"/><stop offset="1" stop-color="#a6601e"/>
+ </linearGradient>
+ <linearGradient id="dark" x2="0" y2="1">
+ <stop stop-color="#251607" stop-opacity=".85"/><stop offset=".32" stop-color="#ea8c17" stop-opacity=".2"/><stop offset=".7" stop-color="#ffe6aa" stop-opacity="0"/><stop offset="1" stop-color="#6b3314" stop-opacity=".82"/>
+ </linearGradient>
+ <linearGradient id="base"><stop stop-color="#071426"/><stop offset=".28" stop-color="#31506d"/><stop offset=".43" stop-color="#1b3551"/><stop offset="1" stop-color="#030e1e"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fdf7d4"/><stop offset="1" stop-color="#fff2b7" stop-opacity="0"/></radialGradient>
+ <path id="star" d="M0 -12 3 -4 12 -4 5 1 7 11 0 6 -7 11 -5 1 -12 -4 -3 -4Z" fill="#ffda71"/>
+ <g id="ear"><path d="M150 76 C88 33 67 95 118 132 Q145 152 184 159" stroke="#743e11" stroke-width="15"/>
+ <path d="M150 73 C88 30 67 92 118 129 Q145 149 184 156" stroke="url(#gold)" stroke-width="13"/>
+ <path d="M146 67 C89 31 74 89 119 125 Q145 146 182 151" stroke="#fff1b1" stroke-width="2"/>
+ <path d="M108 76 Q99 159 56 220 L85 211 93 237 Q136 155 116 75" fill="#194e93"/>
+ <path d="M111 78 Q111 162 78 211 L84 210 Q118 164 114 78" fill="#ffcc57"/>
+ <path d="M97 71 Q102 61 118 63 L122 81 104 85Z" fill="#3268ad"/></g>
+ <path id="bowl" d="M130 57 Q133 182 204 202 L203 217 Q191 242 163 249 L163 255 H267 L267 249 Q239 242 227 217 L226 202 Q297 182 300 57Z"/>
+</defs>
+<ellipse cx="215" cy="309" rx="136" ry="15" fill="#020b19" opacity=".55"/>
+<use href="#star" transform="translate(168,27) scale(.8)"/><use href="#star" transform="translate(215,17) scale(1.13)"/><use href="#star" transform="translate(262,27) scale(.8)"/>
+<use href="#ear"/><use href="#ear" transform="translate(430,0) scale(-1,1)"/>
+<path d="M159 249 H271 L285 302 H145Z" fill="url(#base)" stroke="#071323" stroke-width="3"/>
+<path d="M176 266 H254 L259 292 H171Z" fill="url(#gold)"/>
+<path d="M181 270 H249 L252 288 H178Z" stroke="#94652d"/>
+<text x="215" y="284" fill="#372207" font-family="Arial,sans-serif" font-weight="900" font-size="12" text-anchor="middle" letter-spacing="3">26/27</text>
+<rect x="139" y="301" width="152" height="8" rx="2" fill="url(#gold)"/>
+<use href="#bowl" fill="url(#gold)"/><use href="#bowl" fill="url(#dark)"/>
+<path d="M144 63 Q150 159 202 193 Q161 153 165 63Z" fill="#fff3c6" opacity=".46"/>
+<path d="M280 63 Q277 148 235 186 Q265 152 258 63Z" fill="#62320a" opacity=".25"/>
+<ellipse cx="215" cy="56" rx="89" ry="8" fill="#ffed99"/>
+<ellipse cx="215" cy="55" rx="85" ry="5" fill="#653412"/>
+<path d="M127 55 Q215 65 303 55 V64 Q215 76 127 64Z" fill="url(#gold)"/>
+<rect x="193" y="204" width="44" height="9" rx="4" fill="url(#gold)"/>
+<rect x="154" y="248" width="122" height="10" rx="4" fill="url(#gold)"/>
+<circle cx="215" cy="125" r="44" fill="#a86722" stroke="#ffedaa" stroke-width="2"/>
+<circle cx="215" cy="125" r="40" fill="#0c2442" stroke="#fdd476" stroke-width="3"/>
+<circle cx="150" cy="62" r="32" fill="url(#glow)"/>
+<path d="M148 29 152 60 181 62 152 64 148 95 146 64 116 62 146 60Z" fill="#fffbe7"/>
+</svg>

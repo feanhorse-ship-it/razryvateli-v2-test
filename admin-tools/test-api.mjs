@@ -1,0 +1,17 @@
+import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.mjs';import seed from '../worker/seed.mjs';import {validateContent} from '../worker/validate.mjs';
+const token='a'.repeat(64);const origin='https://beta.example';let row=null;
+const sql=new DatabaseSync(':memory:');for(const file of ['schema.sql','schema-2.5.sql','schema-2.6.sql','schema-2.7.sql','schema-2.8.sql','schema-2.9.2.sql','schema-2.9.4.sql'])sql.exec(readFileSync(new URL('../worker/'+file,import.meta.url),'utf8'));
+const db={prepare(s){const stmt=sql.prepare(s);let args=[];return {bind(...a){args=a;return this;},async first(){return stmt.get(...args)||null;},async all(){return {results:stmt.all(...args)};},async run(){return {meta:{changes:Number(stmt.run(...args).changes)}};}};}};
+const env={ADMIN_TOKEN:token,CLUB_DB:db,ASSETS:{fetch:async()=>new Response('asset')}};
+async function call(path,method='GET',auth='',body,requestOrigin=origin,override=env){const request=new Request(origin+path,{method,headers:{...(auth?{Authorization:`Bearer ${auth}`}:{}) ,...(body?{'Content-Type':'application/json',Origin:requestOrigin}:{})},...(body?{body:JSON.stringify(body)}:{})});return worker.fetch(request,override);}
+assert.deepEqual(validateContent(seed).players.length,9);assert.equal((await call('/api/content')).status,200);assert.equal((await (await call('/api/content')).json()).revision,0);assert.equal((await call('/api/admin/content')).status,401);assert.equal((await call('/api/admin/content','GET','wrong')).status,401);assert.equal((await call('/api/admin/content','GET',token,undefined,origin,{...env,ADMIN_TOKEN:undefined})).status,401);assert.equal((await call('/api/admin/content','GET',token)).status,200);
+const content=structuredClone(seed);content.news[0].title='Тест — не публиковать';
+const body={revision:0,content};assert.equal((await call('/api/admin/content','PUT',token,body,'https://other.example')).status,403);assert.equal((await call('/api/admin/content','PUT','wrong',body)).status,401);
+const invalid=structuredClone(body);invalid.content.news[0].cover='https://bad.example/x';assert.equal((await call('/api/admin/content','PUT',token,invalid)).status,400);
+const wrongScore=structuredClone(body);wrongScore.content.matches[0].score='no';assert.equal((await call('/api/admin/content','PUT',token,wrongScore)).status,400);
+const duplicate=structuredClone(body);duplicate.content.news.push(duplicate.content.news[0]);assert.equal((await call('/api/admin/content','PUT',token,duplicate)).status,400);
+const badDate=structuredClone(body);badDate.content.news[0].date='31 февраля 2026';assert.equal((await call('/api/admin/content','PUT',token,badDate)).status,400);
+const published=await call('/api/admin/content','PUT',token,body);assert.equal(published.status,200);assert.equal((await published.json()).revision,1);assert.equal((await (await call('/api/content')).json()).content.news[0].title,content.news[0].title);assert.equal((await call('/api/admin/content','PUT',token,body)).status,409);
+content.matches[0].score='5:1';assert.equal((await call('/api/admin/content','PUT',token,{revision:1,content})).status,200);assert.equal((await (await call('/api/content')).json()).content.matches[0].score,'5:1');assert.equal((await call('/admin/')).status,200);console.log('18 API and validation checks passed (SQLite adapter; no live Cloudflare).');
